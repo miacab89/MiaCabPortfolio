@@ -30,7 +30,7 @@ export function MainPageSwitch () {
                     onCheckedChange={handleChange}
                     className="data-[state=checked]:bg-slate-400 data-[state=unchecked]:bg-slate-400"
                 />
-                <Label htmlFor="curious-switch">Portfolio view</Label>
+                <Label htmlFor="curious-switch">{checked ? "Switch to Feed" : "Switch to Apps"}</Label>
             </div>
             {isPortfolio && <Navbar/>}
         </div>
