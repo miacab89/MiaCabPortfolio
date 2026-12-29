@@ -1,3 +1,4 @@
+'use client'
 import {
     NavigationMenu,
     NavigationMenuItem,
@@ -5,32 +6,29 @@ import {
     NavigationMenuList,
 } from "@/app/components/ui/navigation-menu";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+
+const LINKS = [
+    { href: "/about", label: "About" },
+    { href: "/music", label: "Music" },
+    { href: "/finance", label: "Finance" },
+    { href: "/weather", label: "Weather" },
+];
 
 export function Navbar() {
+    const pathname = usePathname();
+
     return(
         <div className="text-white">
             <NavigationMenu>
                 <NavigationMenuList>
-                    <NavigationMenuItem>
-                        <NavigationMenuLink asChild>
-                            <Link href="/about">About</Link>
-                        </NavigationMenuLink>
-                    </NavigationMenuItem>
-                    <NavigationMenuItem>
-                        <NavigationMenuLink asChild>
-                            <Link href="/music">Music</Link>
-                        </NavigationMenuLink>
-                    </NavigationMenuItem>
-                    <NavigationMenuItem>
-                        <NavigationMenuLink asChild>
-                            <Link href="/finance">Finance</Link>
-                        </NavigationMenuLink>
-                    </NavigationMenuItem>
-                    <NavigationMenuItem>
-                        <NavigationMenuLink asChild>
-                            <Link href="/weather">Weather</Link>
-                        </NavigationMenuLink>
-                    </NavigationMenuItem>
+                    {LINKS.map(({ href, label }) => (
+                        <NavigationMenuItem key={href}>
+                            <NavigationMenuLink asChild active={pathname === href} className="data-[active=true]:bg-accent">
+                                <Link href={href}>{label}</Link>
+                            </NavigationMenuLink>
+                        </NavigationMenuItem>
+                    ))}
                 </NavigationMenuList>
             </NavigationMenu>
         </div>
