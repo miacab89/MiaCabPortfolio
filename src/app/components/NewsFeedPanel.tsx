@@ -1,4 +1,4 @@
-// import { Button } from "@/components/ui/button"
+// 'use client';
 import {
   Card,
   CardAction,
@@ -8,26 +8,122 @@ import {
   CardHeader,
   CardTitle,
 } from "@/app/components/ui/card"
-// import { FcGlobe } from "react-icons/fc";
+import { AtpAgent } from '@atproto/api' 
+import { unstable_cache } from "next/cache";
+import { BlueSkyRateLimiter } from "@/lib/server/bskyRateLimiter";
+import { classifyTopic } from "@/lib/feedTopics";
+import { NewsFeedList, type FeedPost } from "./NewsFeedList";
 
-// import { Input } from "@/components/ui/input"
-// import { Label } from "@/components/ui/label"
+type FeedItem = {
+  post: {
+    cid: string;
+    record: { text: string; tags?: string[] };
+    author: { handle: string };
+    embed?: { external?: { title?: string; description?: string } };
+    likeCount?: number;
+    repostCount?: number;
+    replyCount?: number;
+    quoteCount?: number;
+  }
+};
 
-export function NewsFeedPanel() {
+const engagement = ({ post }: FeedItem) =>
+  (post.likeCount ?? 0) + (post.repostCount ?? 0) + (post.replyCount ?? 0) + (post.quoteCount ?? 0);
+
+// Most popular first, each tagged with a topic for the filter pills
+function toPopularPosts(feed: FeedItem[]): FeedPost[] {
+  // The timeline repeats a post when several people repost it
+  const unique = [...new Map(feed.map((item) => [item.post.cid, item])).values()];
+
+  return unique
+    // Image-only posts have nothing to show in this text-only list
+    .filter(({ post }) => post.record.text.trim())
+    .sort((a, b) => engagement(b) - engagement(a))
+    .map(({ post }) => ({
+      cid: post.cid,
+      text: post.record.text,
+      handle: post.author.handle,
+      topic: classifyTopic(
+        [
+          post.record.text,
+          ...(post.record.tags ?? []),
+          post.embed?.external?.title,
+          post.embed?.external?.description,
+        ].filter(Boolean).join(" "),
+      ),
+    }));
+}
+
+// Cached so we log in to Bluesky at most once every 5 minutes instead of on
+// every page view (createSession is rate limited). Errors are not cached.
+const getTimeline = unstable_cache(async (): Promise<FeedItem[]> => {
+  const identifier = process.env.BSKY_HANDLE;
+  const password = process.env.BSKY_PASSWORD;
+  if (!identifier || !password) {
+    throw new Error("BSKY_HANDLE and BSKY_PASSWORD environment variables must be set");
+  }
+
+  const agent = new AtpAgent({ service: 'https://bsky.social' });
+  await agent.login({ identifier, password });
+
+  const { data } = await BlueSkyRateLimiter.makeRequest(() =>
+    agent.getTimeline({limit: 100})) as unknown as { data: { feed: FeedItem[] } };
+
+  return JSON.parse(JSON.stringify(data)).feed;
+}, ["bsky-timeline-100"], { revalidate: 300 });
+
+async function NewsFeedPanel() {
+  let posts: FeedPost[] = [];
+  let feedError = false;
+
+  try {
+    posts = toPopularPosts(await getTimeline());
+  } catch (error) {
+    // Render a fallback instead of failing the whole page
+    console.error("Failed to load Bluesky feed:", error);
+    feedError = true;
+  }
+
   return (
-    <Card className="w-full max-w-sm text-center text-white bg-slate-800 border-slate-600">
+    <Card className="w-[500px] h-[700px] text-center text-white bg-slate-600 border-slate-400">
       <CardHeader>
-        <CardTitle>Under Construction</CardTitle>
+        <CardTitle>Popular Feeds</CardTitle>
         <CardDescription>
         </CardDescription>
         <CardAction>
         </CardAction>
       </CardHeader>
-      <CardContent className="items-center">
-        {/* <FcGlobe /> */}
+      <CardContent className="flex min-h-0 flex-1 flex-col">
+        {feedError && (
+          <p className="text-sm text-slate-300">Feed unavailable right now. Please try again later.</p>
+        )}
+        {posts.length > 0 && <NewsFeedList posts={posts} />}
       </CardContent>
       <CardFooter>
+        {/* {nextPage && (
+          <button
+            className="text-blue-500 hover:underline"
+            onClick={async () => {
+              const { data: nextData } = await agent.getTimeline({
+                cursor: "...",
+                limit: 10
+              });
+              const { feed: nextPostsArray, cursor: nextPage } = nextData;
+              nextPostsArray.forEach((post) => {
+                console.log(post.post.record.text);
+              });
+              // Update the state with the new posts and cursor
+              // You can use a state management solution like React's useState or Redux to handle this
+            }}
+          >
+            Load More
+          </button>
+        )}    */}
       </CardFooter>
     </Card>
+  // Update the state with the new posts and cursor
+  // You can use a state management solution like React's useState or Redux to handle this
   )
 }
+
+export { NewsFeedPanel };
