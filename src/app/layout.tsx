@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
-import { Header } from "./components/Header";
 import { Footer } from "./components/Footer";
-import { MainPageSwitch } from "./components/MainPageSwitch";
+import { Navbar } from "./components/Navbar";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -30,10 +29,9 @@ export default function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
-        <div className="font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
-          <Header/>
-          <main className="flex w-full flex-col gap-[32px] row-start-2 items-center self-start">
-            <MainPageSwitch/>
+        <div className="flex min-h-screen flex-col font-sans">
+          <Navbar/>
+          <main className="flex w-full flex-1 flex-col items-center gap-8 px-4 py-10 sm:px-8">
             {children}
           </main>
           <Footer/>
