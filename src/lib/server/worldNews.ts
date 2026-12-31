@@ -5,7 +5,7 @@ export type Headline = {
   source: string;
 };
 
-type Article = { id: number; title?: string; url: string };
+type Article = { id: number; title?: string; url: string; category?: string | null };
 // Each entry groups the articles covering one story, biggest story first
 type TopNewsResponse = { top_news: { news: Article[] }[] };
 
@@ -18,7 +18,28 @@ function toHeadline({ id, title, url }: Article): Headline | null {
   return { id, title: title.trim(), url, source: hostname.replace(/^www\./, "") };
 }
 
-// One headline per top US story on a UTC day: https://worldnewsapi.com/docs/top-news/
+const SPORTS_HOSTS = [
+  "espn.com", "cbssports.com", "foxsports.com", "nbcsports.com", "bleacherreport.com",
+  "yardbarker.com", "deadspin.com", "si.com", "sportingnews.com", "theathletic.com",
+];
+// Matches a whole URL section, such as /sports/, /outkick-sports/, /nfl/ or /betting/
+const SPORTS_SECTION =
+  /^((.+-)?sports?|sports?-.+|w?nba|nfl|mlb|nhl|mls|ncaa|ufc|nascar|golf|tennis|soccer|football|baseball|basketball|hockey|college-(football|basketball)|(.+-)?betting|gambling|odds)$/;
+
+// The API's category is often missing, so the link is checked too
+function isSports({ category, url }: Article): boolean {
+  if (category === "sports") return true;
+  if (!URL.canParse(url)) return false;
+
+  const { hostname, pathname } = new URL(url);
+  if (SPORTS_HOSTS.some((host) => hostname === host || hostname.endsWith(`.${host}`))) return true;
+
+  // The last part is the article's own name, not a section
+  const sections = pathname.toLowerCase().split("/").filter(Boolean).slice(0, -1);
+  return sections.some((section) => SPORTS_SECTION.test(section));
+}
+
+// One headline per top US story, minus sports and betting, on a UTC day: https://worldnewsapi.com/docs/top-news/
 async function fetchHeadlinesFor(day: Date): Promise<Headline[]> {
   const apiKey = process.env.WORLD_NEWS_API_KEY;
   if (!apiKey) throw new Error("WORLD_NEWS_API_KEY environment variable must be set");
@@ -36,7 +57,11 @@ async function fetchHeadlinesFor(day: Date): Promise<Headline[]> {
   const { top_news }: TopNewsResponse = await response.json();
 
   return top_news.flatMap(({ news }) => {
-    for (const article of news) {
+    // Judge the story by all its coverage: sports sites also cover major news
+    const articles = news.filter((article) => !isSports(article));
+    if (articles.length <= news.length / 2) return [];
+
+    for (const article of articles) {
       const headline = toHeadline(article);
       if (headline) return [headline];
     }

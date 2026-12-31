@@ -3,7 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/app/components/ui/ca
 import { fetchTopHeadlines, type Headline } from "@/lib/server/worldNews";
 
 // Refreshed hourly to stay within the API's daily quota. Errors are not cached.
-const getTopHeadlines = unstable_cache(fetchTopHeadlines, ["world-news-top-us-v2"], { revalidate: 3600 });
+const getTopHeadlines = unstable_cache(fetchTopHeadlines, ["world-news-top-us-v3"], { revalidate: 3600 });
 
 export async function TopHeadlinesPanel() {
   let headlines: Headline[] = [];
