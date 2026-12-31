@@ -45,7 +45,7 @@ export async function TopHeadlinesPanel() {
   return (
     <Card className="w-full border-slate-400 bg-slate-600 text-center text-white">
       <CardHeader>
-        <CardTitle>Top Headlines</CardTitle>
+        <CardTitle></CardTitle>
       </CardHeader>
       <CardContent>
         {headlines.length === 0 ? (
