@@ -14,12 +14,15 @@ import { BlueSkyRateLimiter } from "@/lib/server/bskyRateLimiter";
 import { classifyTopic } from "@/lib/feedTopics";
 import { NewsFeedList, type FeedPost } from "./NewsFeedList";
 
+type LinkCard = { uri: string; title?: string; description?: string; thumb?: string };
+
 type FeedItem = {
   post: {
     cid: string;
     record: { text: string; tags?: string[] };
     author: { handle: string };
-    embed?: { external?: { title?: string; description?: string } };
+    // A link card sits under media when the post also quotes another post
+    embed?: { external?: LinkCard; media?: { external?: LinkCard } };
     likeCount?: number;
     repostCount?: number;
     replyCount?: number;
@@ -30,6 +33,14 @@ type FeedItem = {
 const engagement = ({ post }: FeedItem) =>
   (post.likeCount ?? 0) + (post.repostCount ?? 0) + (post.replyCount ?? 0) + (post.quoteCount ?? 0);
 
+const linkCard = ({ post }: FeedItem) => post.embed?.external ?? post.embed?.media?.external;
+
+// The linked story's preview image, if the post links to one
+function toStory(card?: LinkCard): FeedPost["story"] {
+  if (!card?.thumb || !/^https?:\/\//i.test(card.uri)) return undefined;
+  return { url: card.uri, title: card.title?.trim() || card.uri, thumb: card.thumb };
+}
+
 // Most popular first, each tagged with a topic for the filter pills
 function toPopularPosts(feed: FeedItem[]): FeedPost[] {
   // The timeline repeats a post when several people repost it
@@ -39,16 +50,18 @@ function toPopularPosts(feed: FeedItem[]): FeedPost[] {
     // Image-only posts have nothing to show in this text-only list
     .filter(({ post }) => post.record.text.trim())
     .sort((a, b) => engagement(b) - engagement(a))
-    .map(({ post }) => ({
+    .map((item) => ({ post: item.post, card: linkCard(item) }))
+    .map(({ post, card }) => ({
       cid: post.cid,
       text: post.record.text,
       handle: post.author.handle,
+      story: toStory(card),
       topic: classifyTopic(
         [
           post.record.text,
           ...(post.record.tags ?? []),
-          post.embed?.external?.title,
-          post.embed?.external?.description,
+          card?.title,
+          card?.description,
         ].filter(Boolean).join(" "),
       ),
     }));

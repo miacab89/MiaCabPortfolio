@@ -1,9 +1,10 @@
 import { unstable_cache } from "next/cache";
 import { Card, CardContent, CardHeader, CardTitle } from "@/app/components/ui/card";
 import { fetchTopHeadlines, type Headline } from "@/lib/server/worldNews";
+import { StoryImage } from "./StoryImage";
 
 // Refreshed hourly to stay within the API's daily quota. Errors are not cached.
-const getTopHeadlines = unstable_cache(fetchTopHeadlines, ["world-news-top-us-v3"], { revalidate: 3600 });
+const getTopHeadlines = unstable_cache(fetchTopHeadlines, ["world-news-top-us-v4"], { revalidate: 3600 });
 
 export async function TopHeadlinesPanel() {
   let headlines: Headline[] = [];
@@ -27,7 +28,7 @@ export async function TopHeadlinesPanel() {
           <p className="text-sm text-slate-300">{message}</p>
         ) : (
           <div tabIndex={0} role="region" aria-label="Top headlines" className="min-h-0 flex-1 overflow-y-auto">
-            {headlines.map(({ id, title, url, source }) => (
+            {headlines.map(({ id, title, url, source, image }) => (
               <div key={id} className="border-b border-slate-400 p-2">
                 <a
                   href={url}
@@ -35,6 +36,7 @@ export async function TopHeadlinesPanel() {
                   rel="noopener noreferrer"
                   className="text-sm break-words hover:underline focus-visible:underline"
                 >
+                  {image && <StoryImage src={image} className="mb-2 aspect-video w-full" />}
                   {title}
                   <span className="sr-only"> (opens in a new tab)</span>
                 </a>

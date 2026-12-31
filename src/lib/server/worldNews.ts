@@ -3,19 +3,26 @@ export type Headline = {
   title: string;
   url: string;
   source: string;
+  image?: string;
 };
 
-type Article = { id: number; title?: string; url: string; category?: string | null };
+type Article = { id: number; title?: string; url: string; image?: string | null; category?: string | null };
 // Each entry groups the articles covering one story, biggest story first
 type TopNewsResponse = { top_news: { news: Article[] }[] };
 
-function toHeadline({ id, title, url }: Article): Headline | null {
+// Always https, since browsers may block http images on an https page
+function toImageUrl(image?: string | null): string | undefined {
+  if (!image || !/^https?:/i.test(image) || !URL.canParse(image)) return undefined;
+  return image.replace(/^http:/i, "https:");
+}
+
+function toHeadline({ id, title, url, image }: Article): Headline | null {
   if (!title?.trim() || !URL.canParse(url)) return null;
 
   const { protocol, hostname } = new URL(url);
   if (protocol !== "https:" && protocol !== "http:") return null;
 
-  return { id, title: title.trim(), url, source: hostname.replace(/^www\./, "") };
+  return { id, title: title.trim(), url, source: hostname.replace(/^www\./, ""), image: toImageUrl(image) };
 }
 
 const SPORTS_HOSTS = [

@@ -4,12 +4,14 @@ import { useState } from "react";
 import { Button } from "@/app/components/ui/button";
 import { TOPICS, type Topic } from "@/lib/feedTopics";
 import { cn } from "@/lib/utils";
+import { StoryImage } from "./StoryImage";
 
 export type FeedPost = {
   cid: string;
   text: string;
   handle: string;
   topic: Topic;
+  story?: { url: string; title: string; thumb: string };
 };
 
 type Filter = Topic | "All";
@@ -49,9 +51,22 @@ export function NewsFeedList({ posts }: { posts: FeedPost[] }) {
       {/* Keyed so switching topics starts back at the top */}
       <div key={active} tabIndex={0} role="region" aria-label={`${active} posts`} className="min-h-0 flex-1 overflow-y-auto">
         {visiblePosts.map((post) => (
-          <div key={post.cid} className="border-b border-slate-400 p-2">
-            <p className="text-sm break-words">{post.text}</p>
-            <p className="text-xs text-slate-300">{post.handle}</p>
+          <div key={post.cid} className="flex items-start gap-3 border-b border-slate-400 p-2">
+            {post.story && (
+              <a
+                href={post.story.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`${post.story.title} (opens in a new tab)`}
+                className="shrink-0 empty:hidden"
+              >
+                <StoryImage src={post.story.thumb} className="size-20" />
+              </a>
+            )}
+            <div className="min-w-0 flex-1">
+              <p className="text-sm break-words">{post.text}</p>
+              <p className="text-xs text-slate-300">{post.handle}</p>
+            </div>
           </div>
         ))}
       </div>
