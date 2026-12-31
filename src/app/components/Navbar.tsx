@@ -24,7 +24,7 @@ export function Navbar() {
                 <NavigationMenuList>
                     {LINKS.map(({ href, label }) => (
                         <NavigationMenuItem key={href}>
-                            <NavigationMenuLink asChild active={pathname === href} className="data-[active=true]:bg-accent">
+                            <NavigationMenuLink asChild active={pathname === href} className="data-active:bg-accent data-active:text-accent-foreground">
                                 <Link href={href}>{label}</Link>
                             </NavigationMenuLink>
                         </NavigationMenuItem>
