@@ -43,25 +43,25 @@ export async function TopHeadlinesPanel() {
   const [lead, ...others] = headlines;
 
   return (
-    <Card className="h-[700px] w-full max-w-[500px] border-slate-400 bg-slate-600 text-center text-white">
+    <Card className="w-full border-slate-400 bg-slate-600 text-center text-white">
       <CardHeader>
         <CardTitle>Top Headlines</CardTitle>
       </CardHeader>
-      <CardContent className="flex min-h-0 flex-1 flex-col">
+      <CardContent>
         {headlines.length === 0 ? (
           <p className="text-sm text-slate-300">{message}</p>
         ) : (
-          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-            <HeadlineLink headline={lead} imageClassName="mb-3 aspect-[2/1] w-full" titleClassName="text-2xl leading-tight font-bold" />
+          <div>
+            <HeadlineLink headline={lead} imageClassName="mb-3 aspect-[2/1] w-full" titleClassName="text-2xl leading-tight font-bold md:text-4xl" />
             {others.length > 0 && (
               <>
-                <hr className="my-3 border-slate-400" />
+                <hr className="my-4 border-slate-400" />
                 {/* Focusable so the row can be scrolled with the arrow keys. Relative keeps
                     the sr-only text inside it, which would otherwise widen the page */}
-                <div tabIndex={0} role="region" aria-label="More headlines" className="relative shrink-0 overflow-x-auto pb-3">
+                <div tabIndex={0} role="region" aria-label="More headlines" className="relative overflow-x-auto pb-3">
                   <ul className="flex gap-4">
                     {others.map((headline) => (
-                      <li key={headline.id} className="w-44 shrink-0">
+                      <li key={headline.id} className="w-44 shrink-0 md:w-56">
                         <HeadlineLink headline={headline} imageClassName="mb-2 aspect-[2/1] w-full" titleClassName="text-sm leading-snug" />
                       </li>
                     ))}

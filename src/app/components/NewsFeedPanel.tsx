@@ -98,7 +98,7 @@ async function NewsFeedPanel() {
   }
 
   return (
-    <Card className="w-[500px] h-[700px] text-center text-white bg-slate-600 border-slate-400">
+    <Card className="w-full h-[700px] text-center text-white bg-slate-600 border-slate-400">
       <CardHeader>
         <CardTitle>Popular Feeds</CardTitle>
         <CardDescription>
