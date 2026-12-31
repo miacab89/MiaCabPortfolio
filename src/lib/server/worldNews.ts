@@ -3,19 +3,26 @@ export type Headline = {
   title: string;
   url: string;
   source: string;
+  image?: string;
 };
 
-type Article = { id: number; title?: string; url: string; category?: string | null };
+type Article = { id: number; title?: string; url: string; image?: string | null; category?: string | null };
 // Each entry groups the articles covering one story, biggest story first
 type TopNewsResponse = { top_news: { news: Article[] }[] };
 
-function toHeadline({ id, title, url }: Article): Headline | null {
+// Always https, since browsers may block http images on an https page
+function toImageUrl(image?: string | null): string | undefined {
+  if (!image || !/^https?:/i.test(image) || !URL.canParse(image)) return undefined;
+  return image.replace(/^http:/i, "https:");
+}
+
+function toHeadline({ id, title, url, image }: Article): Headline | null {
   if (!title?.trim() || !URL.canParse(url)) return null;
 
   const { protocol, hostname } = new URL(url);
   if (protocol !== "https:" && protocol !== "http:") return null;
 
-  return { id, title: title.trim(), url, source: hostname.replace(/^www\./, "") };
+  return { id, title: title.trim(), url, source: hostname.replace(/^www\./, ""), image: toImageUrl(image) };
 }
 
 const SPORTS_HOSTS = [
@@ -39,7 +46,17 @@ function isSports({ category, url }: Article): boolean {
   return sections.some((section) => SPORTS_SECTION.test(section));
 }
 
-// One headline per top US story, minus sports and betting, on a UTC day: https://worldnewsapi.com/docs/top-news/
+const PUZZLE_NAME =
+  /\b(wordle|quordle|octordle|connections|strands|spelling bee|crossword|sudoku|pips|letter boxed|nyt mini|the mini|puzzles?)\b/i;
+const PUZZLE_HELP = /\b(hints?|answers?|clues?|solutions?|spoilers?)\b/i;
+
+// Daily game help, such as "Wordle hints and answers". Needs both parts, so
+// news that only mentions a game is kept
+function isPuzzleHelp({ title }: Article): boolean {
+  return !!title && PUZZLE_NAME.test(title) && PUZZLE_HELP.test(title);
+}
+
+// One headline per top US story, minus sports, betting and puzzle hints, on a UTC day: https://worldnewsapi.com/docs/top-news/
 async function fetchHeadlinesFor(day: Date): Promise<Headline[]> {
   const apiKey = process.env.WORLD_NEWS_API_KEY;
   if (!apiKey) throw new Error("WORLD_NEWS_API_KEY environment variable must be set");
@@ -58,7 +75,7 @@ async function fetchHeadlinesFor(day: Date): Promise<Headline[]> {
 
   return top_news.flatMap(({ news }) => {
     // Judge the story by all its coverage: sports sites also cover major news
-    const articles = news.filter((article) => !isSports(article));
+    const articles = news.filter((article) => !isSports(article) && !isPuzzleHelp(article));
     if (articles.length <= news.length / 2) return [];
 
     for (const article of articles) {

@@ -6,13 +6,15 @@ interface ProjectSectionProps {
   liveUrl?: string;
   /** Tailwind height classes for the embed. Another site's page can't resize its own frame. */
   frameHeight?: string;
+  /** Browser features the embed may ask to use, e.g. "geolocation". */
+  allow?: string;
   /** Leave out for private repositories, since visitors would get a 404. */
   repoUrl?: string;
 }
 
 const linkStyle = "underline underline-offset-4 hover:text-white";
 
-export function ProjectSection({ title, summary, tech, liveUrl, frameHeight = "h-[800px]", repoUrl }: ProjectSectionProps) {
+export function ProjectSection({ title, summary, tech, liveUrl, frameHeight = "h-[800px]", allow, repoUrl }: ProjectSectionProps) {
   return (
     <section className="flex w-full max-w-5xl flex-col gap-6 text-slate-200">
       <div className="mx-auto flex max-w-2xl flex-col items-center gap-3 text-center">
@@ -32,6 +34,7 @@ export function ProjectSection({ title, summary, tech, liveUrl, frameHeight = "h
         <iframe
           src={liveUrl}
           title={`${title} live app`}
+          allow={allow}
           className={`${frameHeight} w-full rounded-xl border border-slate-400 bg-white`}
         />
       ) : (
